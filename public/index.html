@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <title>Multiplayer Pong</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Multiplayer Pong</h1>
+  <h1>PONG</h1>
 
   <div id="lobby">
     <button id="create">Create room</button>
-    <span>or</span>
-    <input id="code" maxlength="4" placeholder="CODE" autocomplete="off">
-    <button id="join">Join room</button>
+    <span class="hint">or join a friend's room</span>
+    <div class="row">
+      <input id="code" maxlength="4" placeholder="CODE" autocomplete="off">
+      <button id="join">Join</button>
+    </div>
     <p id="error"></p>
   </div>
 
@@ -19,7 +22,7 @@
     <p id="status"></p>
     <canvas id="game" width="800" height="500"></canvas>
     <p id="over" hidden><span id="result"></span> <button id="rematch">Play again</button></p>
-    <p>Move with W / S or the arrow keys. <button id="leave">Leave room</button></p>
+    <p class="hint">Move with W / S or the arrow keys. <button id="leave">Leave room</button></p>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>

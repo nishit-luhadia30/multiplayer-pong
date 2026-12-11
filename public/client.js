@@ -115,18 +115,41 @@ window.addEventListener('keydown', (e) => handleKey(e, true));
 window.addEventListener('keyup', (e) => handleKey(e, false));
 
 function draw() {
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = '#0d1117';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Dashed centre line.
+  ctx.fillStyle = '#30363d';
+  for (let y = 10; y < canvas.height; y += 30) ctx.fillRect(canvas.width / 2 - 2, y, 4, 16);
+
   if (state && config) {
     const { PADDLE_W, PADDLE_H, PADDLE_MARGIN, BALL_SIZE, WIDTH } = config;
-    ctx.fillStyle = '#fff';
+    const colour = (side) => (side === mySide ? '#58a6ff' : '#e6edf3');
+
+    ctx.fillStyle = colour('left');
     ctx.fillRect(PADDLE_MARGIN, state.paddles.left, PADDLE_W, PADDLE_H);
+    ctx.fillStyle = colour('right');
     ctx.fillRect(WIDTH - PADDLE_MARGIN - PADDLE_W, state.paddles.right, PADDLE_W, PADDLE_H);
+
+    ctx.fillStyle = '#f0f6fc';
     ctx.fillRect(state.ball.x, state.ball.y, BALL_SIZE, BALL_SIZE);
-    ctx.font = '40px monospace';
+
+    ctx.font = '48px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(state.score.left, WIDTH / 2 - 60, 50);
-    ctx.fillText(state.score.right, WIDTH / 2 + 60, 50);
+    ctx.fillStyle = colour('left');
+    ctx.fillText(state.score.left, WIDTH / 2 - 60, 60);
+    ctx.fillStyle = colour('right');
+    ctx.fillText(state.score.right, WIDTH / 2 + 60, 60);
+    ctx.font = '14px monospace';
+    ctx.fillStyle = '#8b949e';
+    ctx.fillText(`first to ${config.WIN_SCORE}`, WIDTH / 2, canvas.height - 12);
+  } else if (roomCode) {
+    ctx.font = '24px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8b949e';
+    ctx.fillText(`Room code: ${roomCode}`, canvas.width / 2, canvas.height / 2 - 10);
+    ctx.font = '16px monospace';
+    ctx.fillText('waiting for a second player', canvas.width / 2, canvas.height / 2 + 24);
   }
   requestAnimationFrame(draw);
 }

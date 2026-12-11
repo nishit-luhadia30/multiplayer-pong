@@ -1,0 +1,73 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; color: #1f2328; }
+.slide { width: 1280px; height: 720px; padding: 56px 64px; page-break-after: always; position: relative; overflow: hidden; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 40px; margin: 0 0 6px; }
+.sub { color: #57606a; font-size: 20px; margin: 0 0 28px; }
+.cols { display: flex; gap: 40px; }
+.col { flex: 1; }
+h2 { font-size: 20px; text-transform: uppercase; letter-spacing: .08em; color: #0969da; margin: 0 0 10px; }
+ul { margin: 0 0 18px; padding-left: 22px; font-size: 18px; line-height: 1.45; }
+li { margin-bottom: 6px; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 16px; background: #f6f8fa; padding: 1px 5px; border-radius: 4px; }
+img { width: 100%; border-radius: 8px; border: 1px solid #d0d7de; }
+.foot { position: absolute; bottom: 24px; left: 64px; right: 64px; color: #8c959f; font-size: 14px; display: flex; justify-content: space-between; }
+.box { background: #fff8c5; border: 1px solid #d4a72c; border-radius: 8px; padding: 14px 18px; font-size: 18px; line-height: 1.45; }
+</style></head><body>
+
+<section class="slide">
+  <h1>Multiplayer Pong</h1>
+  <p class="sub">Two players, two browsers, one ball. Built with Claude from the brief's prompt.</p>
+  <div class="cols">
+    <div class="col">
+      <h2>What it does</h2>
+      <ul>
+        <li>Each player joins from their own browser and controls one paddle (W/S or arrows)</li>
+        <li>Ball, paddles and score stay in sync on both screens</li>
+        <li>Room codes + shareable <code>?room=CODE</code> link; a 3rd player is turned away</li>
+        <li>First to 5 wins, both press "Play again" for a rematch</li>
+        <li>Light dark-theme styling; your own paddle is highlighted</li>
+      </ul>
+      <h2>Stack</h2>
+      <ul>
+        <li>Node.js + Express (static files) + Socket.IO (WebSockets)</li>
+        <li>Plain HTML canvas client, no framework or build step</li>
+        <li>Server-authoritative: server steps physics at 60 Hz per room and broadcasts snapshots; clients only send paddle direction</li>
+        <li><code>npm test</code>: two simulated clients check every tick is identical on both</li>
+      </ul>
+    </div>
+    <div class="col" style="flex:.95"><img src="game.png"></div>
+  </div>
+  <div class="foot"><span>server.js · rooms.js · game.js · public/</span><span>1 / 2</span></div>
+</section>
+
+<section class="slide">
+  <h1>What the AI got wrong, and what I'd change</h1>
+  <p class="sub">&nbsp;</p>
+  <div class="cols">
+    <div class="col">
+      <h2>Got wrong</h2>
+      <ul>
+        <li><b>Event ordering bug.</b> The first rooms version broadcast "waiting"/"start" before the join ack, so the status read "You are the <i>null</i> paddle". Fixed by sending the broadcast after the ack (commit <code>1eca812</code>).</li>
+        <li><b>Optimised for localhost.</b> The client draws raw server snapshots with no smoothing or prediction. On one machine that looks perfect, so the gap is easy to miss.</li>
+      </ul>
+      <h2>Would do differently</h2>
+      <ul>
+        <li>Predict my own paddle locally and interpolate between snapshots</li>
+        <li>Send state at 20 to 30 Hz instead of 60; fixed physics timestep instead of <code>setInterval</code> + measured dt</li>
+        <li>Reconnect to the same room after a refresh; rooms live only in memory in one process today</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h2>Least sure about</h2>
+      <div class="box">
+        <b>How it feels over a real network.</b> Sync is solid by design (one source of truth, and the test checks every tick matches), but everything was tested on localhost with near-zero latency. With 100 ms+ ping your paddle reacts one round trip late, and nothing smooths that yet.
+      </div>
+      <p style="font-size:18px; line-height:1.45; margin-top:18px">Also: edge cases in the paddle collision (ball clipping the paddle's top or bottom corner) are handled simply and only lightly tested.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Multiplayer Pong</span><span>2 / 2</span></div>
+</section>
+</body></html>

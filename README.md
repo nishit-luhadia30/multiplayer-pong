@@ -59,4 +59,5 @@ rooms.js           room codes, joining/leaving, tick loop, rematch
 game.js            ball/paddle physics, scoring, win condition
 public/            index.html, client.js (render + input), style.css
 test/two-clients.js  end-to-end test with two simulated clients
+docs/slides.pdf    the two interview slides (source: docs/slides.html)
 ```

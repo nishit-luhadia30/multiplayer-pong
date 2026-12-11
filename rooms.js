@@ -23,7 +23,7 @@ class RoomManager {
 
   create() {
     const code = this.newCode();
-    const room = { code, players: { left: null, right: null }, game: null, loop: null };
+    const room = { code, players: { left: null, right: null }, game: null, loop: null, rematch: new Set() };
     this.rooms.set(code, room);
     return room;
   }
@@ -59,6 +59,7 @@ class RoomManager {
     socket.data.roomCode = null;
     socket.data.side = null;
     this.stop(room);
+    room.rematch.clear();
     if (!room.players.left && !room.players.right) {
       this.rooms.delete(room.code);
     } else {
@@ -68,6 +69,7 @@ class RoomManager {
 
   start(room) {
     this.stop(room);
+    room.rematch.clear();
     room.game = new Game();
     this.io.to(room.code).emit('start');
     let last = Date.now();
@@ -77,7 +79,27 @@ class RoomManager {
       last = now;
       room.game.step(dt);
       this.io.to(room.code).emit('state', room.game.snapshot());
+      if (room.game.winner) this.finish(room);
     }, 1000 / TICK_RATE);
+  }
+
+  // Freeze the match on the final score and wait for both players to
+  // ask for a rematch.
+  finish(room) {
+    clearInterval(room.loop);
+    room.loop = null;
+    const { winner, score } = room.game;
+    room.game = null;
+    room.rematch.clear();
+    this.io.to(room.code).emit('game-over', { winner, score });
+  }
+
+  requestRematch(socket) {
+    const room = this.rooms.get(socket.data.roomCode);
+    if (!room || room.loop || !room.players.left || !room.players.right) return;
+    room.rematch.add(socket.data.side);
+    if (room.rematch.size === 2) this.start(room);
+    else this.io.to(room.code).emit('rematch-pending', { side: socket.data.side });
   }
 
   stop(room) {

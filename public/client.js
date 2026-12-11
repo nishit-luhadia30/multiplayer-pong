@@ -6,6 +6,9 @@ const lobbyEl = document.getElementById('lobby');
 const matchEl = document.getElementById('match');
 const errorEl = document.getElementById('error');
 const codeInput = document.getElementById('code');
+const overEl = document.getElementById('over');
+const resultEl = document.getElementById('result');
+const rematchBtn = document.getElementById('rematch');
 
 let config = null;
 let mySide = null;
@@ -58,13 +61,34 @@ socket.on('waiting', ({ code }) => {
 });
 
 socket.on('start', () => {
+  overEl.hidden = true;
+  rematchBtn.disabled = false;
   statusEl.textContent = `Room ${roomCode}. You are the ${mySide} paddle. Go!`;
 });
 
 socket.on('state', (s) => { state = s; });
 
+socket.on('game-over', ({ winner, score }) => {
+  const won = winner === mySide;
+  resultEl.textContent = `${won ? 'You win!' : 'You lose.'} ${score.left} - ${score.right}.`;
+  statusEl.textContent = `Room ${roomCode}. Game over.`;
+  overEl.hidden = false;
+});
+
+rematchBtn.onclick = () => {
+  socket.emit('rematch');
+  rematchBtn.disabled = true;
+};
+
+socket.on('rematch-pending', ({ side }) => {
+  if (side !== mySide) resultEl.textContent += ' Your opponent wants a rematch.';
+  else resultEl.textContent += ' Waiting for your opponent...';
+});
+
 socket.on('opponent-left', ({ code }) => {
   state = null;
+  overEl.hidden = true;
+  rematchBtn.disabled = false;
   statusEl.textContent = `Your opponent left room ${code}. Waiting for someone else to join...`;
 });
 

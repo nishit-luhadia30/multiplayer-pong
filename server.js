@@ -40,6 +40,7 @@ io.on('connection', (socket) => {
 
   socket.on('leave-room', () => rooms.leave(socket));
   socket.on('input', (dir) => rooms.input(socket, dir));
+  socket.on('rematch', () => rooms.requestRematch(socket));
   socket.on('disconnect', () => rooms.leave(socket));
 });
 

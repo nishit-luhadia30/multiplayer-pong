@@ -14,6 +14,7 @@ const BALL_SPEEDUP = 1.05; // multiplier on each paddle hit
 const BALL_MAX_SPEED = 900;
 const MAX_BOUNCE_ANGLE = Math.PI / 3; // 60 degrees
 const SERVE_DELAY = 1; // seconds of pause after a point
+const WIN_SCORE = Number(process.env.WIN_SCORE) || 5; // first to this many points wins
 
 class Game {
   constructor() {
@@ -22,6 +23,7 @@ class Game {
       right: { y: (HEIGHT - PADDLE_H) / 2, dir: 0 },
     };
     this.score = { left: 0, right: 0 };
+    this.winner = null;
     this.ball = { x: 0, y: 0, vx: 0, vy: 0 };
     this.serveTimer = SERVE_DELAY;
     this.resetBall(Math.random() < 0.5 ? -1 : 1);
@@ -45,6 +47,7 @@ class Game {
   }
 
   step(dt) {
+    if (this.winner) return null;
     for (const p of Object.values(this.paddles)) {
       p.y += p.dir * PADDLE_SPEED * dt;
       p.y = Math.max(0, Math.min(HEIGHT - PADDLE_H, p.y));
@@ -89,14 +92,21 @@ class Game {
     if (b.x + BALL_SIZE < 0) {
       this.score.right += 1;
       this.resetBall(-1); // serve towards the player who conceded
+      this.checkWinner();
       return 'right';
     }
     if (b.x > WIDTH) {
       this.score.left += 1;
       this.resetBall(1);
+      this.checkWinner();
       return 'left';
     }
     return null;
+  }
+
+  checkWinner() {
+    if (this.score.left >= WIN_SCORE) this.winner = 'left';
+    else if (this.score.right >= WIN_SCORE) this.winner = 'right';
   }
 
   hitsPaddle(paddle) {
@@ -125,11 +135,12 @@ class Game {
         right: Math.round(this.paddles.right.y),
       },
       score: { ...this.score },
+      winner: this.winner,
     };
   }
 }
 
 module.exports = {
   Game,
-  CONFIG: { WIDTH, HEIGHT, PADDLE_W, PADDLE_H, PADDLE_MARGIN, BALL_SIZE },
+  CONFIG: { WIDTH, HEIGHT, PADDLE_W, PADDLE_H, PADDLE_MARGIN, BALL_SIZE, WIN_SCORE },
 };

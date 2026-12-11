@@ -2,30 +2,73 @@ const socket = io();
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
+const lobbyEl = document.getElementById('lobby');
+const matchEl = document.getElementById('match');
+const errorEl = document.getElementById('error');
+const codeInput = document.getElementById('code');
 
 let config = null;
 let mySide = null;
+let roomCode = null;
 let state = null;
 
-socket.on('joined', (data) => {
-  mySide = data.side;
-  config = data.config;
-  statusEl.textContent = `You are the ${mySide} paddle. Waiting for an opponent...`;
-});
-
-socket.on('full', () => {
-  statusEl.textContent = 'Game is full. Try again later.';
-});
-
-socket.on('state', (s) => {
-  if (!state) statusEl.textContent = `You are the ${mySide} paddle.`;
-  state = s;
-});
-
-socket.on('opponent-left', () => {
+function showLobby(message = '') {
+  roomCode = null;
+  mySide = null;
   state = null;
-  statusEl.textContent = 'Your opponent left. Waiting for a new one...';
+  matchEl.hidden = true;
+  lobbyEl.hidden = false;
+  errorEl.textContent = message;
+}
+
+function enterRoom(res) {
+  if (!res.ok) {
+    errorEl.textContent = res.error;
+    return;
+  }
+  roomCode = res.code;
+  mySide = res.side;
+  state = null;
+  lobbyEl.hidden = true;
+  matchEl.hidden = false;
+  history.replaceState(null, '', `?room=${roomCode}`);
+}
+
+document.getElementById('create').onclick = () => socket.emit('create-room', enterRoom);
+document.getElementById('join').onclick = () => socket.emit('join-room', codeInput.value, enterRoom);
+codeInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') socket.emit('join-room', codeInput.value, enterRoom);
 });
+document.getElementById('leave').onclick = () => {
+  socket.emit('leave-room');
+  history.replaceState(null, '', '/');
+  showLobby();
+};
+
+// A shared link like /?room=ABCD joins straight away.
+const linkCode = new URLSearchParams(location.search).get('room');
+socket.on('connect', () => {
+  if (linkCode && !roomCode) socket.emit('join-room', linkCode, enterRoom);
+});
+
+socket.on('config', (c) => { config = c; });
+
+socket.on('waiting', ({ code }) => {
+  statusEl.textContent = `Room ${code}. You are the ${mySide} paddle. Share the code or link, waiting for an opponent...`;
+});
+
+socket.on('start', () => {
+  statusEl.textContent = `Room ${roomCode}. You are the ${mySide} paddle. Go!`;
+});
+
+socket.on('state', (s) => { state = s; });
+
+socket.on('opponent-left', ({ code }) => {
+  state = null;
+  statusEl.textContent = `Your opponent left room ${code}. Waiting for someone else to join...`;
+});
+
+socket.on('disconnect', () => showLobby('Lost connection to the server.'));
 
 // Input: only send when the direction actually changes.
 const keys = { up: false, down: false };

@@ -1,0 +1,90 @@
+// Room bookkeeping. Each room has a 4-letter code, up to two players
+// (left and right) and its own Game + tick loop.
+
+const { Game } = require('./game');
+
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, easy to read out loud
+const TICK_RATE = 60;
+
+class RoomManager {
+  constructor(io) {
+    this.io = io;
+    this.rooms = new Map();
+  }
+
+  newCode() {
+    let code;
+    do {
+      code = Array.from({ length: 4 }, () =>
+        CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
+    } while (this.rooms.has(code));
+    return code;
+  }
+
+  create() {
+    const code = this.newCode();
+    const room = { code, players: { left: null, right: null }, game: null, loop: null };
+    this.rooms.set(code, room);
+    return room;
+  }
+
+  get(code) {
+    return this.rooms.get(String(code || '').trim().toUpperCase());
+  }
+
+  // Returns the side the socket got, or an error string.
+  join(room, socket) {
+    const side = !room.players.left ? 'left' : !room.players.right ? 'right' : null;
+    if (!side) return { error: 'That room is already full.' };
+    room.players[side] = socket.id;
+    socket.join(room.code);
+    socket.data.roomCode = room.code;
+    socket.data.side = side;
+    if (room.players.left && room.players.right) this.start(room);
+    else this.io.to(room.code).emit('waiting', { code: room.code });
+    return { side };
+  }
+
+  leave(socket) {
+    const room = this.rooms.get(socket.data.roomCode);
+    if (!room) return;
+    const side = socket.data.side;
+    if (room.players[side] === socket.id) room.players[side] = null;
+    socket.leave(room.code);
+    socket.data.roomCode = null;
+    socket.data.side = null;
+    this.stop(room);
+    if (!room.players.left && !room.players.right) {
+      this.rooms.delete(room.code);
+    } else {
+      this.io.to(room.code).emit('opponent-left', { code: room.code });
+    }
+  }
+
+  start(room) {
+    this.stop(room);
+    room.game = new Game();
+    this.io.to(room.code).emit('start');
+    let last = Date.now();
+    room.loop = setInterval(() => {
+      const now = Date.now();
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      room.game.step(dt);
+      this.io.to(room.code).emit('state', room.game.snapshot());
+    }, 1000 / TICK_RATE);
+  }
+
+  stop(room) {
+    if (room.loop) clearInterval(room.loop);
+    room.loop = null;
+    room.game = null;
+  }
+
+  input(socket, dir) {
+    const room = this.rooms.get(socket.data.roomCode);
+    if (room && room.game) room.game.setInput(socket.data.side, dir);
+  }
+}
+
+module.exports = { RoomManager };

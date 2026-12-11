@@ -6,9 +6,21 @@
 </head>
 <body>
   <h1>Multiplayer Pong</h1>
-  <p id="status">Connecting...</p>
-  <canvas id="game" width="800" height="500"></canvas>
-  <p>Move with W / S or the arrow keys.</p>
+
+  <div id="lobby">
+    <button id="create">Create room</button>
+    <span>or</span>
+    <input id="code" maxlength="4" placeholder="CODE" autocomplete="off">
+    <button id="join">Join room</button>
+    <p id="error"></p>
+  </div>
+
+  <div id="match" hidden>
+    <p id="status"></p>
+    <canvas id="game" width="800" height="500"></canvas>
+    <p>Move with W / S or the arrow keys. <button id="leave">Leave room</button></p>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="client.js"></script>
 </body>

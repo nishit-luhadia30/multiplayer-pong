@@ -2,61 +2,43 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
-const { Game, CONFIG } = require('./game');
+const { CONFIG } = require('./game');
+const { RoomManager } = require('./rooms');
 
 const PORT = process.env.PORT || 3000;
-const TICK_RATE = 60;
 
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 
 const server = http.createServer(app);
 const io = new Server(server);
-
-// One shared match for now: first connection is left, second is right.
-const players = { left: null, right: null };
-let game = null;
-let loop = null;
-
-function startLoop() {
-  game = new Game();
-  let last = Date.now();
-  loop = setInterval(() => {
-    const now = Date.now();
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    game.step(dt);
-    io.emit('state', game.snapshot());
-  }, 1000 / TICK_RATE);
-}
-
-function stopLoop() {
-  clearInterval(loop);
-  loop = null;
-  game = null;
-}
+const rooms = new RoomManager(io);
 
 io.on('connection', (socket) => {
-  const side = !players.left ? 'left' : !players.right ? 'right' : null;
-  if (!side) {
-    socket.emit('full');
-    socket.disconnect(true);
-    return;
-  }
-  players[side] = socket.id;
-  socket.emit('joined', { side, config: CONFIG });
+  socket.emit('config', CONFIG);
 
-  if (players.left && players.right) startLoop();
-
-  socket.on('input', (dir) => {
-    if (game) game.setInput(side, dir);
+  socket.on('create-room', (ack) => {
+    if (typeof ack !== 'function') return;
+    rooms.leave(socket);
+    const room = rooms.create();
+    const { side } = rooms.join(room, socket);
+    ack({ ok: true, code: room.code, side });
   });
 
-  socket.on('disconnect', () => {
-    players[side] = null;
-    stopLoop();
-    io.emit('opponent-left');
+  socket.on('join-room', (code, ack) => {
+    if (typeof ack !== 'function') return;
+    const room = rooms.get(code);
+    if (!room) return ack({ ok: false, error: 'No room with that code.' });
+    if (room.code === socket.data.roomCode) return ack({ ok: false, error: 'You are already in that room.' });
+    rooms.leave(socket);
+    const result = rooms.join(room, socket);
+    if (result.error) return ack({ ok: false, error: result.error });
+    ack({ ok: true, code: room.code, side: result.side });
   });
+
+  socket.on('leave-room', () => rooms.leave(socket));
+  socket.on('input', (dir) => rooms.input(socket, dir));
+  socket.on('disconnect', () => rooms.leave(socket));
 });
 
 server.listen(PORT, () => {

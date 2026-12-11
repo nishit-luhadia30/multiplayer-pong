@@ -73,12 +73,15 @@ class RoomManager {
     room.game = new Game();
     this.io.to(room.code).emit('start');
     let last = Date.now();
+    let tick = 0;
     room.loop = setInterval(() => {
       const now = Date.now();
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       room.game.step(dt);
-      this.io.to(room.code).emit('state', room.game.snapshot());
+      tick += 1;
+      // The tick number lets clients (and the test) line up snapshots.
+      this.io.to(room.code).emit('state', { tick, ...room.game.snapshot() });
       if (room.game.winner) this.finish(room);
     }, 1000 / TICK_RATE);
   }

@@ -1,0 +1,19 @@
+{
+  "name": "multiplayer-pong",
+  "version": "1.0.0",
+  "description": "Real-time multiplayer Pong in the browser (Node, Express, Socket.IO)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/two-clients.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

@@ -40,9 +40,14 @@ class RoomManager {
     socket.join(room.code);
     socket.data.roomCode = room.code;
     socket.data.side = side;
+    return { side };
+  }
+
+  // Called after the joining socket has had its ack, so the client already
+  // knows its room and side when 'waiting' or 'start' arrives.
+  afterJoin(room) {
     if (room.players.left && room.players.right) this.start(room);
     else this.io.to(room.code).emit('waiting', { code: room.code });
-    return { side };
   }
 
   leave(socket) {

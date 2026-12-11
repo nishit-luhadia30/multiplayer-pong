@@ -23,6 +23,7 @@ io.on('connection', (socket) => {
     const room = rooms.create();
     const { side } = rooms.join(room, socket);
     ack({ ok: true, code: room.code, side });
+    rooms.afterJoin(room);
   });
 
   socket.on('join-room', (code, ack) => {
@@ -34,6 +35,7 @@ io.on('connection', (socket) => {
     const result = rooms.join(room, socket);
     if (result.error) return ack({ ok: false, error: result.error });
     ack({ ok: true, code: room.code, side: result.side });
+    rooms.afterJoin(room);
   });
 
   socket.on('leave-room', () => rooms.leave(socket));
